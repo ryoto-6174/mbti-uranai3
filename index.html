@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>MBTI風16タイプ診断</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Yu Gothic", sans-serif;
+      color: white;
+      background: black;
+      overflow-x: hidden;
+    }
+    h1, h2, h3 {
+      text-align: center;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+    .question {
+      margin: 15px 0;
+      padding: 10px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 10px;
+    }
+    .options label {
+      margin-right: 15px;
+    }
+    button {
+      display: block;
+      margin: 20px auto;
+      padding: 10px 20px;
+      background: #4facfe;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #00f2fe;
+    }
+    .result {
+      background: rgba(255,255,255,0.1);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 30px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(255,255,255,0.5);
+    }
+    /* 星空アニメーション */
+    .stars, .shooting-star {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .stars {
+      background: url('https://www.transparenttextures.com/patterns/stardust.png');
+      animation: moveStars 200s linear infinite;
+    }
+    @keyframes moveStars {
+      from {background-position: 0 0;}
+      to {background-position: 10000px 10000px;}
+    }
+    .shooting-star {
+      background: radial-gradient(white, transparent);
+      width: 2px;
+      height: 80px;
+      animation: shooting 5s linear infinite;
+      transform: rotate(45deg);
+    }
+    @keyframes shooting {
+      0% {transform: translate(-100px,-100px) rotate(45deg); opacity:0;}
+      10% {opacity:1;}
+      100% {transform: translate(120vw,120vh) rotate(45deg); opacity:0;}
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="shooting-star"></div>
+  <div class="container">
+    <h1>🌌 MBTI風16タイプ診断 🌌</h1>
+    <form id="quizForm">
+      <div id="questions"></div>
+      <button type="button" id="nextBtn" onclick="nextPage()">次へ</button>
+      <button type="button" id="resultBtn" style="display:none" onclick="calculateResult()">結果を見る</button>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const questions = [
+      // E/I (10)
+      "初対面の人とも積極的に会話を始める方だ。",
+      "大人数で過ごすより、一人で過ごす方が気楽だ。",
+      "人と話すことでエネルギーが湧いてくる。",
+      "長時間の社交の後はどっと疲れることが多い。",
+      "会話の中心になるよりも、聞き役でいることが多い。",
+      "知らない人が多い場でも居心地が良い。",
+      "言葉にする前に、まず自分の中で考えることが多い。",
+      "仲間と一緒に活動するとモチベーションが上がる。",
+      "休日は外出するより、家で過ごすことが多い。",
+      "自分の考えをすぐに口に出す方だ。",
+      // S/N (10)
+      "具体的な事実やデータに基づいて考えることが多い。",
+      "「なんとなく」で判断することがある。",
+      "現実的な解決策より、可能性を広げることに興味がある。",
+      "実体験から得た知識を重視する方だ。",
+      "抽象的な話よりも、具体的な話が好きだ。",
+      "将来の可能性より、今目の前の事実を大事にする。",
+      "パターンやつながりを見つけるのが得意だ。",
+      "物事を一つひとつ段階的に進めるのが好きだ。",
+      "直感的に「これだ！」と決めることが多い。",
+      "「こうなったら面白い」という想像をよくする。",
+      // T/F (10)
+      "決断のときは論理や合理性を優先する。",
+      "相手の気持ちを考えすぎて決められないことがある。",
+      "公平性やルールを重視する。",
+      "人との調和を大切にしたいと思う。",
+      "事実を指摘するよりも、相手を励ますことを優先する。",
+      "論理的に正しいことなら多少冷たく思われても構わない。",
+      "みんなが納得することを重視して判断する。",
+      "結果よりも過程や人の思いを大事にしたい。",
+      "厳しい意見を言うのは苦手だ。",
+      "問題を解決する際、まずは感情を脇に置くことが多い。",
+      // J/P (10)
+      "計画を立てて行動するのが好きだ。",
+      "気分次第で行動することが多い。",
+      "締め切りは守る方だ。",
+      "予定通りに進まないと不安になる。",
+      "その場の流れに任せるのが得意だ。",
+      "思いついたらすぐに実行することが多い。",
+      "スケジュール帳を使って管理する方だ。",
+      "柔軟に予定を変えることが苦にならない。",
+      "物事をきちんと終わらせるより、やりかけのままでも平気だ。",
+      "計画を立てるよりも、選択肢を残しておく方が安心する。"
+    ];
+
+    const traits = [
+      1,-1,1,-1,-1,1,-1,1,-1,1,  // E/I
+      1,-1,-1,1,1,1,-1,1,-1,-1,  // S/N
+      1,-1,1,-1,-1,1,-1,-1,-1,1, // T/F
+      1,-1,1,1,-1,-1,1,-1,-1,-1  // J/P
+    ];
+
+    const descriptions = {
+      "INTJ":"🔮 戦略家タイプ：計画的で洞察力に優れ、未来を見据える。",
+      "INTP":"🧩 論理学者タイプ：分析好きで理論的、独自のアイデアを追求。",
+      "ENTJ":"👑 指揮官タイプ：リーダー気質で決断力があり、組織を動かす。",
+      "ENTP":"⚡ 討論者タイプ：好奇心旺盛で柔軟、多彩なアイデアを生む。",
+      "INFJ":"🌱 提唱者タイプ：理想主義で洞察的、人の成長を助ける。",
+      "INFP":"💫 仲介者タイプ：思いやりが深く、価値観に忠実で心優しい。",
+      "ENFJ":"🌟 主人公タイプ：カリスマ性があり、人を導き支える。",
+      "ENFP":"🔥 運動家タイプ：エネルギッシュで楽観的、周囲を明るくする。",
+      "ISTJ":"📘 管理者タイプ：責任感が強く、安定性と規律を重視。",
+      "ISFJ":"🕊 守護者タイプ：献身的で思いやり深く、人を支える。",
+      "ESTJ":"🏛 幹部タイプ：実行力があり、現実的で秩序を大切にする。",
+      "ESFJ":"💐 領事タイプ：協調性が高く、周囲を気遣う優しい性格。",
+      "ISTP":"🔧 巨匠タイプ：実践的で柔軟、問題解決が得意。",
+      "ISFP":"🎨 冒険家タイプ：芸術的で自由奔放、自分の感性を大事にする。",
+      "ESTP":"🏄 起業家タイプ：行動的でエネルギッシュ、刺激を求める。",
+      "ESFP":"🎉 エンターテイナータイプ：社交的で楽しいことが大好き。"
+    };
+
+    const options = ["はい","どちらかといえばはい","どちらでもない","どちらかといえばいいえ","いいえ"];
+
+    let currentPage = 0;
+    const container = document.getElementById("questions");
+
+    function renderPage() {
+      container.innerHTML = "";
+      const start = currentPage * 10;
+      const end = start + 10;
+      for (let i = start; i < end; i++) {
+        const div = document.createElement("div");
+        div.className = "question";
+        div.innerHTML = `<p>Q${i+1}. ${questions[i]}</p>`;
+        options.forEach((opt, j) => {
+          div.innerHTML += `
+            <label>
+              <input type="radio" name="q${i}" value="${j}"> ${opt}
+            </label>
+          `;
+        });
+        container.appendChild(div);
+      }
+      document.getElementById("nextBtn").style.display = (currentPage < 3) ? "block" : "none";
+      document.getElementById("resultBtn").style.display = (currentPage === 3) ? "block" : "none";
+    }
+
+    function nextPage() {
+      // 回答チェック
+      for (let i = currentPage*10; i < (currentPage+1)*10; i++) {
+        const radios = document.getElementsByName("q"+i);
+        if (![...radios].some(r=>r.checked)) {
+          alert("Q"+(i+1)+"に回答してください。");
+          return;
+        }
+      }
+      currentPage++;
+      renderPage();
+    }
+
+    function calculateResult() {
+      let EI=0, SN=0, TF=0, JP=0;
+      for (let i=0;i<questions.length;i++) {
+        const radios=document.getElementsByName("q"+i);
+        let answer=-1;
+        for (let r of radios){if(r.checked) answer=parseInt(r.value);}
+        const score = 2-answer;
+        const weighted = score*traits[i];
+        const traitType = Math.floor(i/10);
+        if(traitType===0) EI+=weighted;
+        if(traitType===1) SN+=weighted;
+        if(traitType===2) TF+=weighted;
+        if(traitType===3) JP+=weighted;
+      }
+      const result=(EI>=0?"E":"I")+(SN>=0?"S":"N")+(TF>=0?"T":"F")+(JP>=0?"J":"P");
+      document.getElementById("result").innerHTML=
+        `<h2>診断結果: ${result}</h2><p>${descriptions[result]}</p>`;
+    }
+
+    renderPage();
+  </script>
+</body>
+</html>
